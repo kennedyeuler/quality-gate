@@ -1,0 +1,9 @@
+node_modules/
+coverage/
+.jscpd/
+*.tsbuildinfo
+
+# `dist/` is deliberately NOT ignored. Consuming repos install this package straight
+# from git, and a git dependency ships no prebuilt artifact: without a committed dist/,
+# every `npm ci` in every consuming repo would have to compile this package first and
+# drag typescript into their install graph. Run `npm run build` before committing.
