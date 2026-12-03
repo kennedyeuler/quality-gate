@@ -58,7 +58,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.1"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.2"
    }
    ```
 
@@ -116,6 +116,9 @@ Why the weights are what they are:
 4. In CI, run the coverage script first. The gate reads `coverage/coverage-summary.json`; it
    does not run the tests itself. Run `npm run quality-gate` on PRs, and
    `npm run quality-gate -- --mode=scheduled` on the weekly run.
+
+A repo's own tests can import `stripCode` from the package: it blanks comments, strings and
+regex literals so a test that greps source for a pattern does not match prose about it.
 
 Freeze the first baseline with `npm run quality-baseline` and commit it. Keys in an existing
 baseline that this package does not measure are kept when it is refrozen.
