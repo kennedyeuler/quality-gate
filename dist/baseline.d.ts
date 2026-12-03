@@ -20,11 +20,21 @@ declare const fileSizeSchema: z.ZodObject<{
     limit: z.ZodNumber;
     grandfathered: z.ZodRecord<z.ZodString, z.ZodNumber>;
 }, z.core.$strip>;
+declare const docsSchema: z.ZodObject<{
+    undocumented: z.ZodNumber;
+    maxLines: z.ZodOptional<z.ZodNumber>;
+    oversized: z.ZodOptional<z.ZodNumber>;
+}, z.core.$strip>;
+declare const typeEscapesSchema: z.ZodObject<{
+    total: z.ZodNumber;
+    suppressions: z.ZodNumber;
+    counts: z.ZodRecord<z.ZodString, z.ZodNumber>;
+}, z.core.$strip>;
 /**
- * The baseline file. Loose on purpose: some baselines carry
- * metrics this package does not measure yet (`docs`, `typeEscapes`, `scanDirs`), and
- * those keys must survive a `--update-baseline` instead of being dropped. `coverage` and
- * `lint` may be null (a repo with no tests or no linter froze them that way).
+ * The baseline file. Loose on purpose: keys this package does not measure (`scanDirs`,
+ * or anything a repo added) must survive a `--update-baseline` instead of being dropped.
+ * `coverage` and `lint` may be null (a repo with no tests or no linter froze them that
+ * way). `docs` and `typeEscapes` keep the shape the per-repo gates already wrote.
  */
 export declare const baselineSchema: z.ZodObject<{
     generatedAt: z.ZodOptional<z.ZodString>;
@@ -47,12 +57,24 @@ export declare const baselineSchema: z.ZodObject<{
         limit: z.ZodNumber;
         grandfathered: z.ZodRecord<z.ZodString, z.ZodNumber>;
     }, z.core.$strip>>;
+    docs: z.ZodOptional<z.ZodObject<{
+        undocumented: z.ZodNumber;
+        maxLines: z.ZodOptional<z.ZodNumber>;
+        oversized: z.ZodOptional<z.ZodNumber>;
+    }, z.core.$strip>>;
+    typeEscapes: z.ZodOptional<z.ZodObject<{
+        total: z.ZodNumber;
+        suppressions: z.ZodNumber;
+        counts: z.ZodRecord<z.ZodString, z.ZodNumber>;
+    }, z.core.$strip>>;
 }, z.core.$loose>;
 export type Baseline = z.infer<typeof baselineSchema>;
 export type CoverageNumbers = z.infer<typeof coverageSchema>;
 export type LintNumbers = z.infer<typeof lintSchema>;
 export type DuplicationNumbers = z.infer<typeof duplicationSchema>;
 export type FileSizeBaseline = z.infer<typeof fileSizeSchema>;
+export type DocsBaseline = z.infer<typeof docsSchema>;
+export type TypeEscapesBaseline = z.infer<typeof typeEscapesSchema>;
 /** Reads `.quality/baseline.json`, or null when the repo has none yet. */
 export declare function readBaseline(root: string): Baseline | null;
 /**

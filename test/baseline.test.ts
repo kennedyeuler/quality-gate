@@ -12,7 +12,7 @@ const EXISTING = {
   duplication: { percentage: 0.24, clones: 8 },
   fileSize: { limit: 500, grandfathered: { 'src/a.ts': 600 } },
   docs: { undocumented: 1 },
-  typeEscapes: { total: 0 },
+  typeEscapes: { total: 0, suppressions: 0, counts: {} },
 };
 
 describe('readBaseline', () => {
@@ -24,7 +24,8 @@ describe('readBaseline', () => {
     const root = tempRepo({ [BASELINE_FILE]: JSON.stringify(EXISTING) });
     const baseline = readBaseline(root);
     expect(baseline?.duplication).toEqual({ percentage: 0.24, clones: 8 });
-    expect(baseline?.['docs']).toEqual({ undocumented: 1 });
+    expect(baseline?.docs).toEqual({ undocumented: 1 });
+    expect(baseline?.['scanDirs']).toEqual(['src', 'app', 'test']);
   });
 
   it('accepts null coverage and lint', () => {
@@ -43,7 +44,8 @@ describe('mergeBaseline', () => {
     const merged = mergeBaseline(EXISTING, { duplication: { percentage: 0.3, clones: 9 } }, new Date('2026-12-02T00:00:00Z'));
     expect(merged.duplication).toEqual({ percentage: 0.3, clones: 9 });
     expect(merged.lint).toEqual(EXISTING.lint);
-    expect(merged['typeEscapes']).toEqual({ total: 0 });
+    expect(merged.typeEscapes).toEqual({ total: 0, suppressions: 0, counts: {} });
+    expect(merged['scanDirs']).toEqual(['src', 'app', 'test']);
     expect(merged.generatedAt).toBe('2026-12-02T00:00:00.000Z');
   });
 

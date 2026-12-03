@@ -133,6 +133,51 @@ describe('run', () => {
     expect(run(args).exitCode).toBe(0);
     expect(logs.join('\n')).toContain('Error codes: ok');
   });
+
+  it('freezes and checks the opt-in metrics: docs, type escapes, strictness and the diff floor', () => {
+    const config = {
+      preset: 'worker',
+      lint: { enabled: false },
+      duplication: { enabled: false },
+      fileSize: { enabled: false },
+      deps: { enabled: false },
+      audit: { enabled: false },
+      coverage: { ratchet: false, diff: { floor: 80 } },
+      docs: { enabled: true },
+      typeEscapes: { enabled: true, paths: ['src'] },
+      strictness: { enabled: true },
+    };
+    const root = repo({
+      [CONFIG_FILE]: JSON.stringify(config),
+      'tsconfig.json': '{ "compilerOptions": { "strict": true }, "include": ["src"] }',
+      'src/a.ts': '/** Adds. */\nexport function add(a: number) {\n  return a as unknown as number;\n}\n',
+      'coverage/coverage-final.json': '{}',
+    });
+    const exec = (lsFiles: string) =>
+      fakeExec({
+        'ls-files': () => ok(lsFiles),
+        'merge-base': () => ok('base1\n'),
+        diff: () => ok(''),
+      }).exec;
+
+    expect(run(input(root, ['--update-baseline'], exec('src/a.ts\0tsconfig.json\0')).args).exitCode).toBe(0);
+    const baseline = JSON.parse(readFileSync(path.join(root, BASELINE_FILE), 'utf8'));
+    expect(baseline.docs).toEqual({ undocumented: 0, maxLines: 8, oversized: 0 });
+    expect(baseline.typeEscapes).toEqual({ total: 1, suppressions: 0, counts: { asUnknownAs: 1 } });
+
+    const clean = input(root, [], exec('src/a.ts\0tsconfig.json\0'));
+    expect(run(clean.args).exitCode).toBe(0);
+    const log = clean.logs.join('\n');
+    expect(log).toContain('| Diff coverage | nothing | floor 80% |');
+    expect(log).toContain('informational, the diff floor decides');
+    expect(log).toContain('TypeScript strictness: strict on across 1 tsconfig(s)');
+
+    writeFileSync(path.join(root, 'src', 'b.ts'), 'export function bad(x: unknown) {\n  return x as any;\n}\n');
+    const dirty = input(root, [], exec('src/a.ts\0src/b.ts\0tsconfig.json\0'));
+    expect(run(dirty.args).exitCode).toBe(1);
+    expect(dirty.logs.join('\n')).toContain('Undocumented exports increased: 1 > baseline 0');
+    expect(dirty.logs.join('\n')).toContain('asAny 0→1');
+  });
 });
 
 describe('renderSummary', () => {

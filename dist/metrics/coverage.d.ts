@@ -11,5 +11,8 @@ export declare function readCoverage(root: string, summaryPath: string): Coverag
 /**
  * Line coverage may not drop below the baseline. A missing report blocks: it means the
  * coverage step did not run, and passing then would hide every coverage drop.
+ *
+ * With `ratchet` off the repo figure is only recorded and printed, and the diff floor
+ * decides. Deleting a well-tested file lowers the repo figure without anything getting worse.
  */
-export declare function evaluateCoverage(current: CoverageNumbers | null, baseline: CoverageNumbers | null | undefined): MetricResult;
+export declare function evaluateCoverage(current: CoverageNumbers | null, baseline: CoverageNumbers | null | undefined, ratchet?: boolean): MetricResult;

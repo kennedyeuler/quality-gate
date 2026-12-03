@@ -7,10 +7,14 @@ import { exitCodeFor, unmeasured } from './findings.js';
 import { evaluateAuditMetric, measureAudit } from './metrics/audit.js';
 import { evaluateCoverage, readCoverage } from './metrics/coverage.js';
 import { evaluateDeps, measureOutdated } from './metrics/deps.js';
+import { evaluateDiffCoverage, measureDiffCoverage } from './metrics/diff-coverage.js';
+import { docsBaselineEntry, evaluateDocs, measureDocs } from './metrics/docs.js';
 import { evaluateDuplication, measureDuplication } from './metrics/duplication.js';
 import { runExtraCheck } from './metrics/extra.js';
 import { evaluateFileSize, measureFileSizes, overLimit } from './metrics/file-size.js';
 import { evaluateLint, measureLint } from './metrics/lint.js';
+import { evaluateStrictnessMetric, measureStrictness } from './metrics/strictness.js';
+import { escapeBaselineEntry, evaluateTypeEscapes, measureTypeEscapes } from './metrics/type-escapes.js';
 import { renderSummary } from './report.js';
 /** Where the summary is written for the CI step that comments it on the pull request. */
 export const SUMMARY_FILE = path.join('.quality', 'summary.md');
@@ -31,7 +35,10 @@ export function check(input, config, baseline, scheduled) {
     const { root, exec, env, now } = input;
     const results = [];
     if (config.coverage.enabled) {
-        results.push(guarded('Coverage', () => evaluateCoverage(readCoverage(root, config.coverage.summaryPath), baseline.coverage)));
+        results.push(guarded('Coverage', () => evaluateCoverage(readCoverage(root, config.coverage.summaryPath), baseline.coverage, config.coverage.ratchet)));
+        const diff = config.coverage.diff;
+        if (diff)
+            results.push(guarded('Diff coverage', () => evaluateDiffCoverage(measureDiffCoverage(exec, root, diff), diff.floor)));
     }
     if (config.lint.enabled) {
         results.push(guarded('Lint', () => evaluateLint(config.lint.mode, measureLint(exec, root, config.lint.paths), baseline.lint)));
@@ -41,6 +48,15 @@ export function check(input, config, baseline, scheduled) {
     }
     if (config.fileSize.enabled) {
         results.push(guarded('File size', () => evaluateFileSize(measureFileSizes(exec, root, config.fileSize), config.fileSize.limit, config.fileSize.blocking, baseline.fileSize)));
+    }
+    if (config.docs.enabled) {
+        results.push(guarded('Docs', () => evaluateDocs(measureDocs(exec, root, config.docs), config.docs.maxLines, baseline.docs)));
+    }
+    if (config.typeEscapes.enabled) {
+        results.push(guarded('Type escapes', () => evaluateTypeEscapes(measureTypeEscapes(exec, root, config.typeEscapes), baseline.typeEscapes)));
+    }
+    if (config.strictness.enabled) {
+        results.push(guarded('TS strictness', () => evaluateStrictnessMetric(measureStrictness(exec, root, config.strictness))));
     }
     for (const extra of config.extraChecks)
         results.push(guarded(extra.name, () => runExtraCheck(exec, root, extra)));
@@ -73,6 +89,10 @@ export function freeze(input, config, previous) {
     if (config.fileSize.enabled) {
         measured.fileSize = { limit: config.fileSize.limit, grandfathered: overLimit(measureFileSizes(exec, root, config.fileSize), config.fileSize.limit) };
     }
+    if (config.docs.enabled)
+        measured.docs = docsBaselineEntry(measureDocs(exec, root, config.docs), config.docs.maxLines);
+    if (config.typeEscapes.enabled)
+        measured.typeEscapes = escapeBaselineEntry(measureTypeEscapes(exec, root, config.typeEscapes));
     return mergeBaseline(previous, measured, input.now);
 }
 /**

@@ -19,6 +19,13 @@ declare const rawConfigSchema: z.ZodObject<{
     coverage: z.ZodOptional<z.ZodObject<{
         enabled: z.ZodOptional<z.ZodBoolean>;
         summaryPath: z.ZodOptional<z.ZodString>;
+        ratchet: z.ZodOptional<z.ZodBoolean>;
+        diff: z.ZodOptional<z.ZodObject<{
+            floor: z.ZodNumber;
+            base: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            reportPath: z.ZodOptional<z.ZodString>;
+            exclude: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strict>>;
     }, z.core.$strict>>;
     lint: z.ZodOptional<z.ZodObject<{
         enabled: z.ZodOptional<z.ZodBoolean>;
@@ -53,6 +60,27 @@ declare const rawConfigSchema: z.ZodObject<{
             nodes: z.ZodOptional<z.ZodArray<z.ZodString>>;
         }, z.core.$strict>>>;
     }, z.core.$strict>>;
+    docs: z.ZodOptional<z.ZodObject<{
+        enabled: z.ZodOptional<z.ZodBoolean>;
+        paths: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        extensions: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        maxLines: z.ZodOptional<z.ZodNumber>;
+        size: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodOptional<z.ZodBoolean>;
+            paths: z.ZodOptional<z.ZodArray<z.ZodString>>;
+            extensions: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strict>>;
+    }, z.core.$strict>>;
+    typeEscapes: z.ZodOptional<z.ZodObject<{
+        enabled: z.ZodOptional<z.ZodBoolean>;
+        paths: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        extensions: z.ZodOptional<z.ZodArray<z.ZodString>>;
+    }, z.core.$strict>>;
+    strictness: z.ZodOptional<z.ZodObject<{
+        enabled: z.ZodOptional<z.ZodBoolean>;
+        dirs: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        uncheckedByDesign: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodString>>;
+    }, z.core.$strict>>;
     extraChecks: z.ZodOptional<z.ZodArray<z.ZodObject<{
         name: z.ZodString;
         command: z.ZodArray<z.ZodString>;
@@ -77,6 +105,13 @@ export interface ResolvedConfig {
     coverage: {
         enabled: boolean;
         summaryPath: string;
+        ratchet: boolean;
+        diff: {
+            floor: number;
+            base: string[];
+            reportPath: string;
+            exclude: string[];
+        } | null;
     };
     lint: {
         enabled: boolean;
@@ -104,6 +139,27 @@ export interface ResolvedConfig {
     audit: {
         enabled: boolean;
         allow: Record<string, AllowEntry>;
+    };
+    docs: {
+        enabled: boolean;
+        paths: string[];
+        extensions: string[];
+        maxLines: number;
+        size: {
+            enabled: boolean;
+            paths: string[];
+            extensions: string[];
+        };
+    };
+    typeEscapes: {
+        enabled: boolean;
+        paths: string[];
+        extensions: string[];
+    };
+    strictness: {
+        enabled: boolean;
+        dirs: string[];
+        uncheckedByDesign: Record<string, string>;
     };
     extraChecks: ExtraCheck[];
 }

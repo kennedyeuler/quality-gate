@@ -36,8 +36,11 @@ export function readCoverage(root: string, summaryPath: string): CoverageNumbers
 /**
  * Line coverage may not drop below the baseline. A missing report blocks: it means the
  * coverage step did not run, and passing then would hide every coverage drop.
+ *
+ * With `ratchet` off the repo figure is only recorded and printed, and the diff floor
+ * decides. Deleting a well-tested file lowers the repo figure without anything getting worse.
  */
-export function evaluateCoverage(current: CoverageNumbers | null, baseline: CoverageNumbers | null | undefined): MetricResult {
+export function evaluateCoverage(current: CoverageNumbers | null, baseline: CoverageNumbers | null | undefined, ratchet = true): MetricResult {
   const base = baseline ? `${baseline.lines}%` : 'none';
   if (current === null) {
     return {
@@ -50,6 +53,10 @@ export function evaluateCoverage(current: CoverageNumbers | null, baseline: Cove
   const row = { metric: METRIC, current: `${current.lines}%`, baseline: base };
   if (!baseline) {
     return { ...row, findings: [advise(METRIC, 'No coverage baseline yet: run with --update-baseline and commit it.')] };
+  }
+  if (!ratchet) {
+    const all = (n: CoverageNumbers): string => `lines ${n.lines}%, statements ${n.statements}%, functions ${n.functions}%, branches ${n.branches}%`;
+    return { ...row, findings: [pass(METRIC, `Coverage ${all(current)} (baseline ${all(baseline)}; informational, the diff floor decides)`)] };
   }
   if (current.lines + 1e-9 >= baseline.lines) {
     return { ...row, findings: [pass(METRIC, `Coverage ${current.lines}% >= baseline ${baseline.lines}%`)] };

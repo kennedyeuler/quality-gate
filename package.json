@@ -1,7 +1,7 @@
 {
   "name": "@kennedyeuler/quality-gate",
-  "version": "0.1.2",
-  "description": "A shared quality gate (ratchet) for TypeScript repos: coverage, lint, duplication, file size, dependencies and audit, with per-project presets.",
+  "version": "0.2.0",
+  "description": "A shared quality gate (ratchet) for TypeScript repos: coverage, diff coverage, lint, duplication, file size, docs, type escapes, strictness, dependencies and audit, with per-project presets.",
   "type": "module",
   "bin": {
     "quality-gate": "./dist/cli.js"

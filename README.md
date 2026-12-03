@@ -12,10 +12,14 @@ Where to look is set per repo, by a preset and a small config file.
 
 | Metric | Rule | Weight |
 |---|---|---|
-| Coverage | line coverage may not drop below the baseline | blocks |
+| Coverage | line coverage may not drop below the baseline; with `coverage.ratchet: false`, recorded only | blocks |
+| Diff coverage (opt-in) | the lines this branch touched must be covered up to a fixed floor | blocks |
 | Lint | `ratchet`: neither the violations nor the errors may grow; `zero`: any violation | blocks |
 | Duplication | neither the percentage nor the clone count may grow | blocks |
 | File size | no new file over the limit (default 1000 lines); grandfathered files may not grow | warns (`blocking: true` to block) |
+| Docs (opt-in) | exported functions with no comment above, and doc comments over 8 lines, may not grow | blocks |
+| Type escapes (opt-in) | `any` in its spellings and `as unknown as` may not grow, in total or per pattern; suppression comments (`@ts-ignore`, `eslint-disable`) may not rise above the baseline | blocks |
+| TS strictness (opt-in) | some tsconfig sets `strict: true`, none switches a strict check off, and every source dir is in some `include` | blocks |
 | Extra checks | repo-specific commands from the config | per check |
 | Dependencies | pending in-range updates past a 14-day cooldown | warns on a PR, blocks with `--mode=scheduled` |
 | Audit | high/critical advisories outside the allowlist | warns on a PR, blocks with `--mode=scheduled` |
@@ -32,6 +36,17 @@ Why the weights are what they are:
   frozen figure.
 - **File size warns.** Line count is a smell, not a defect. A blocking rule's first real
   hit tends to produce an exception in the baseline, not a split file.
+- **Diff coverage is a floor, not a ratchet.** A ratchet on it would punish the branch
+  that follows a well-tested one. A coverable file the report has never seen counts as fully
+  uncovered, and a missing merge base or a missing report blocks: only a diff that touched
+  no coverable line passes without a number. When the floor decides, the repo-wide figure
+  can stop blocking (`coverage.ratchet: false`), since deleting a well-tested file lowers it
+  without making anything worse.
+- **Suppressions have a ceiling, casts have a ratchet.** A cast is a backlog that comes down
+  over time; a `@ts-ignore` is a decision to stop being checked. Per-pattern counts stop one
+  kind being traded for another.
+- **The opt-in metrics are off by default**, so upgrading never changes what a repo checks.
+  Each one is turned on in the config, and its baseline frozen.
 - **Dependencies and audit warn on a PR.** A release or an advisory published by somebody
   else must not turn red a PR that touched no dependency. The weekly scheduled run is where
   they block.
@@ -42,7 +57,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.1.2"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.0"
    }
    ```
 
@@ -69,6 +84,22 @@ Why the weights are what they are:
      "extraChecks": [{ "name": "Error codes", "command": ["node", "scripts/check-error-codes.mjs"] }]
    }
    ```
+
+   The opt-in metrics, with their defaults spelled out:
+
+   ```json
+   {
+     "coverage": { "ratchet": false, "diff": { "floor": 80, "base": ["origin/main", "main"], "exclude": ["src/generated/"] } },
+     "docs": { "enabled": true, "paths": ["src"], "extensions": [".ts"], "maxLines": 8 },
+     "typeEscapes": { "enabled": true, "paths": ["src", "test", "scripts"] },
+     "strictness": { "enabled": true, "uncheckedByDesign": { "scripts": "tooling in .mjs with JSDoc" } }
+   }
+   ```
+
+   The diff floor reads `coverage/coverage-final.json`, so the coverage config needs the
+   `json` reporter next to `json-summary`, and CI needs `fetch-depth: 0` on checkout so
+   there is a merge base. It diffs against the working tree, so uncommitted work is judged
+   too. Docs and type escapes also count files not yet added to git.
 
    jscpd splits `--ignore` on commas, so a brace list like `**/*.{test,spec}.ts` would
    silently match nothing. List each glob on its own; the config rejects a glob with a

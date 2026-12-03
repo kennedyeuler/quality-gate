@@ -30,6 +30,14 @@ describe('evaluateCoverage', () => {
 
   it('blocks when the report is missing, since the coverage step did not run', () => {
     expect(evaluateCoverage(null, base).findings[0]?.level).toBe('blocking');
+    expect(evaluateCoverage(null, base, false).findings[0]?.level).toBe('blocking');
+  });
+
+  it('only records the repo figure, all four of them, when the diff floor decides', () => {
+    const result = evaluateCoverage({ ...base, lines: 10 }, base, false);
+    expect(result.findings.map((f) => f.level)).toEqual(['pass']);
+    expect(result.findings[0]?.message).toContain('lines 10%, statements');
+    expect(result.findings[0]?.message).toContain('informational');
   });
 
   it('only advises when there is no baseline to compare against', () => {

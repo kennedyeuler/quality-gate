@@ -32,6 +32,8 @@ const ignoreGlob = z.string().min(1).refine((g) => !g.includes(','), {
   message: 'jscpd splits --ignore on commas, so a glob with a comma (like a {a,b} brace list) silently matches nothing; list each glob separately',
 });
 
+const extension = z.string().regex(/^\.[a-z0-9]+$/);
+
 const holdEntry = z.string().min(1, 'a HOLD entry needs a written reason');
 const allowEntry = z
   .object({
@@ -54,8 +56,24 @@ const rawConfigSchema = z
     preset: z.enum(PRESETS),
     sourceDirs: z.array(z.string()).min(1).optional(),
     coverage: z
-      .object({ enabled: z.boolean().optional(), summaryPath: z.string().optional() })
+      .object({
+        enabled: z.boolean().optional(),
+        summaryPath: z.string().optional(),
+        ratchet: z.boolean().optional(),
+        diff: z
+          .object({
+            floor: z.number().min(0).max(100),
+            base: z.array(z.string().min(1)).min(1).optional(),
+            reportPath: z.string().optional(),
+            exclude: z.array(z.string().min(1)).optional(),
+          })
+          .strict()
+          .optional(),
+      })
       .strict()
+      .refine((c) => c.ratchet !== false || c.diff !== undefined, {
+        message: 'coverage.ratchet false needs coverage.diff, or nothing would gate coverage',
+      })
       .optional(),
     lint: z
       .object({
@@ -80,7 +98,7 @@ const rawConfigSchema = z
         paths: z.array(z.string()).min(1).optional(),
         limit: z.number().int().positive().optional(),
         blocking: z.boolean().optional(),
-        extensions: z.array(z.string().regex(/^\.[a-z0-9]+$/)).min(1).optional(),
+        extensions: z.array(extension).min(1).optional(),
       })
       .strict()
       .optional(),
@@ -96,6 +114,39 @@ const rawConfigSchema = z
       .object({
         enabled: z.boolean().optional(),
         allow: z.record(z.string(), allowEntry).optional(),
+      })
+      .strict()
+      .optional(),
+    docs: z
+      .object({
+        enabled: z.boolean().optional(),
+        paths: z.array(z.string()).min(1).optional(),
+        extensions: z.array(extension).min(1).optional(),
+        maxLines: z.number().int().positive().optional(),
+        size: z
+          .object({
+            enabled: z.boolean().optional(),
+            paths: z.array(z.string()).min(1).optional(),
+            extensions: z.array(extension).min(1).optional(),
+          })
+          .strict()
+          .optional(),
+      })
+      .strict()
+      .optional(),
+    typeEscapes: z
+      .object({
+        enabled: z.boolean().optional(),
+        paths: z.array(z.string()).min(1).optional(),
+        extensions: z.array(extension).min(1).optional(),
+      })
+      .strict()
+      .optional(),
+    strictness: z
+      .object({
+        enabled: z.boolean().optional(),
+        dirs: z.array(z.string()).min(1).optional(),
+        uncheckedByDesign: z.record(z.string(), z.string().min(1, 'an unchecked dir needs a written reason')).optional(),
       })
       .strict()
       .optional(),
@@ -121,12 +172,26 @@ export interface ExtraCheck {
 /** The config after the preset filled every gap. Nothing here is optional. */
 export interface ResolvedConfig {
   preset: Preset;
-  coverage: { enabled: boolean; summaryPath: string };
+  coverage: {
+    enabled: boolean;
+    summaryPath: string;
+    ratchet: boolean;
+    diff: { floor: number; base: string[]; reportPath: string; exclude: string[] } | null;
+  };
   lint: { enabled: boolean; mode: 'ratchet' | 'zero'; paths: string[] };
   duplication: { enabled: boolean; paths: string[]; pattern: string; ignore: string[] };
   fileSize: { enabled: boolean; paths: string[]; limit: number; blocking: boolean; extensions: string[] };
   deps: { enabled: boolean; cooldownDays: number; hold: Record<string, string> };
   audit: { enabled: boolean; allow: Record<string, AllowEntry> };
+  docs: {
+    enabled: boolean;
+    paths: string[];
+    extensions: string[];
+    maxLines: number;
+    size: { enabled: boolean; paths: string[]; extensions: string[] };
+  };
+  typeEscapes: { enabled: boolean; paths: string[]; extensions: string[] };
+  strictness: { enabled: boolean; dirs: string[]; uncheckedByDesign: Record<string, string> };
   extraChecks: ExtraCheck[];
 }
 
@@ -154,6 +219,15 @@ export function resolveConfig(input: unknown): ResolvedConfig {
     coverage: {
       enabled: raw.coverage?.enabled ?? true,
       summaryPath: raw.coverage?.summaryPath ?? 'coverage/coverage-summary.json',
+      ratchet: raw.coverage?.ratchet ?? true,
+      diff: raw.coverage?.diff
+        ? {
+            floor: raw.coverage.diff.floor,
+            base: raw.coverage.diff.base ?? ['origin/main', 'main'],
+            reportPath: raw.coverage.diff.reportPath ?? 'coverage/coverage-final.json',
+            exclude: raw.coverage.diff.exclude ?? [],
+          }
+        : null,
     },
     lint: {
       enabled: raw.lint?.enabled ?? true,
@@ -179,6 +253,27 @@ export function resolveConfig(input: unknown): ResolvedConfig {
       hold: raw.deps?.hold ?? {},
     },
     audit: { enabled: raw.audit?.enabled ?? true, allow },
+    docs: {
+      enabled: raw.docs?.enabled ?? false,
+      paths: raw.docs?.paths ?? ['src'],
+      extensions: raw.docs?.extensions ?? ['.ts'],
+      maxLines: raw.docs?.maxLines ?? 8,
+      size: {
+        enabled: raw.docs?.size?.enabled ?? true,
+        paths: raw.docs?.size?.paths ?? sourceDirs,
+        extensions: raw.docs?.size?.extensions ?? ['.ts', '.tsx'],
+      },
+    },
+    typeEscapes: {
+      enabled: raw.typeEscapes?.enabled ?? false,
+      paths: raw.typeEscapes?.paths ?? [...new Set([...sourceDirs, 'test', 'scripts'])],
+      extensions: raw.typeEscapes?.extensions ?? ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'],
+    },
+    strictness: {
+      enabled: raw.strictness?.enabled ?? false,
+      dirs: raw.strictness?.dirs ?? sourceDirs,
+      uncheckedByDesign: raw.strictness?.uncheckedByDesign ?? {},
+    },
     extraChecks: (raw.extraChecks ?? []).map((c) => ({ name: c.name, command: c.command, blocking: c.blocking ?? true })),
   };
 }

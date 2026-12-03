@@ -11,8 +11,33 @@ describe('resolveConfig', () => {
     expect(config.fileSize).toEqual({ enabled: true, paths: ['src'], limit: 1000, blocking: false, extensions: ['.ts', '.tsx'] });
     expect(config.deps).toEqual({ enabled: true, cooldownDays: 14, hold: {} });
     expect(config.audit).toEqual({ enabled: true, allow: {} });
-    expect(config.coverage).toEqual({ enabled: true, summaryPath: 'coverage/coverage-summary.json' });
+    expect(config.coverage).toEqual({ enabled: true, summaryPath: 'coverage/coverage-summary.json', ratchet: true, diff: null });
     expect(config.extraChecks).toEqual([]);
+  });
+
+  it('leaves the v0.2 metrics off unless a repo opts in, so a version bump changes nothing', () => {
+    const config = resolveConfig({ preset: 'fullstack' });
+    expect([config.docs.enabled, config.typeEscapes.enabled, config.strictness.enabled, config.coverage.diff]).toEqual([false, false, false, null]);
+    expect(config.docs).toMatchObject({ paths: ['src'], extensions: ['.ts'], maxLines: 8 });
+    expect(config.docs.size).toEqual({ enabled: true, paths: ['src', 'app'], extensions: ['.ts', '.tsx'] });
+    expect(config.typeEscapes.paths).toEqual(['src', 'app', 'test', 'scripts']);
+    expect(config.strictness).toEqual({ enabled: false, dirs: ['src', 'app'], uncheckedByDesign: {} });
+  });
+
+  it('fills the diff floor from its defaults', () => {
+    const config = resolveConfig({ preset: 'worker', coverage: { ratchet: false, diff: { floor: 80 } } });
+    expect(config.coverage).toMatchObject({
+      ratchet: false,
+      diff: { floor: 80, base: ['origin/main', 'main'], reportPath: 'coverage/coverage-final.json', exclude: [] },
+    });
+  });
+
+  it('rejects turning the coverage ratchet off with no diff floor to replace it', () => {
+    expect(() => resolveConfig({ preset: 'worker', coverage: { ratchet: false } })).toThrow(/nothing would gate coverage/);
+  });
+
+  it('wants a written reason for a dir left unchecked by design', () => {
+    expect(() => resolveConfig({ preset: 'worker', strictness: { uncheckedByDesign: { scripts: '' } } })).toThrow(/reason/);
   });
 
   it('gives fullstack both the worker and the app folder', () => {
