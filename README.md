@@ -58,7 +58,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.2"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.3"
    }
    ```
 
@@ -127,11 +127,12 @@ baseline that this package does not measure are kept when it is refrozen.
 
 ```bash
 npm ci
-npm run gate   # typecheck, tests with coverage thresholds, build
+npm run gate   # typecheck, tests with coverage thresholds, build, dist in sync
 ```
 
-`dist/` is committed, because consuming repos install from git. Run `npm run build` before
-committing.
+`dist/` is committed, because consuming repos install from git. The gate fails when the
+build changes `dist/` from what is committed: commit the rebuilt `dist/` with the source,
+or a tag ships the old code (v0.2.2 did, without `stripCode`).
 
 ## License
 

@@ -1,6 +1,6 @@
 {
   "name": "@kennedyeuler/quality-gate",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "A shared quality gate (ratchet) for TypeScript repos: coverage, diff coverage, lint, duplication, file size, docs, type escapes, strictness, dependencies and audit, with per-project presets.",
   "type": "module",
   "bin": {
@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "gate": "npm run typecheck && npm run test:cov && npm run build"
+    "gate": "npm run typecheck && npm run test:cov && npm run build && git diff --exit-code --stat -- dist"
   },
   "dependencies": {
     "zod": "^4.6.7"

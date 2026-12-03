@@ -5,5 +5,6 @@ export { realExec, resolvePackageBin, type Exec, type ExecResult } from './exec.
 export { exitCodeFor, type Finding, type Level, type MetricResult } from './findings.js';
 export { evaluateOutdated } from './metrics/deps.js';
 export { evaluateAudit } from './metrics/audit.js';
+export { stripCode } from './metrics/type-escapes.js';
 export { renderSummary } from './report.js';
 export { run, check, freeze, SUMMARY_FILE, type RunInput } from './run.js';
