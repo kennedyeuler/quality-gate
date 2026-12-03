@@ -13,7 +13,7 @@ Where to look is set per repo, by a preset and a small config file.
 | Metric | Rule | Weight |
 |---|---|---|
 | Coverage | line coverage may not drop below the baseline | blocks |
-| Lint | `ratchet`: violations may not grow; `zero`: any violation | blocks |
+| Lint | `ratchet`: neither the violations nor the errors may grow; `zero`: any violation | blocks |
 | Duplication | neither the percentage nor the clone count may grow | blocks |
 | File size | no new file over the limit (default 1000 lines); grandfathered files may not grow | warns (`blocking: true` to block) |
 | Extra checks | repo-specific commands from the config | per check |
@@ -42,7 +42,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.1.1"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.1.2"
    }
    ```
 

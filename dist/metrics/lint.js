@@ -42,7 +42,9 @@ export function measureLint(exec, root, paths) {
     return { errors, warnings, total: errors + warnings };
 }
 /**
- * `ratchet`: violations may not grow past the baseline, for repos with old debt.
+ * `ratchet`: violations may not grow past the baseline, for repos with old debt. The error
+ * count is ratcheted on its own as well: fixing a warning while adding an error lowers the
+ * total and would otherwise pass, trading a cosmetic finding for a real one.
  * `zero`: any violation blocks, which is stricter; meant for a repo that is already clean.
  */
 export function evaluateLint(mode, current, baseline) {
@@ -59,9 +61,21 @@ export function evaluateLint(mode, current, baseline) {
     if (!baseline) {
         return { ...row, findings: [advise(METRIC, 'No lint baseline yet: run with --update-baseline and commit it.')] };
     }
-    if (current.total <= baseline.total) {
-        return { ...row, findings: [pass(METRIC, `Lint ${current.total} <= baseline ${baseline.total}`)] };
+    const totalGrew = current.total > baseline.total;
+    const errorsGrew = current.errors > baseline.errors;
+    if (!totalGrew && !errorsGrew) {
+        return {
+            ...row,
+            findings: [pass(METRIC, `Lint ${current.total} <= baseline ${baseline.total}, errors ${current.errors} <= ${baseline.errors}`)],
+        };
     }
-    return { ...row, findings: [block(METRIC, `Lint violations increased: ${current.total} > baseline ${baseline.total}`)] };
+    const reasons = [
+        ...(totalGrew ? [`violations increased: ${current.total} > baseline ${baseline.total}`] : []),
+        ...(errorsGrew ? [`errors ${current.errors} > baseline ${baseline.errors}`] : []),
+    ];
+    const message = totalGrew
+        ? `Lint ${reasons.join('; ')}`
+        : `Lint errors increased: ${current.errors} > baseline ${baseline.errors} (total ${current.total} <= ${baseline.total})`;
+    return { ...row, findings: [block(METRIC, message)] };
 }
 //# sourceMappingURL=lint.js.map

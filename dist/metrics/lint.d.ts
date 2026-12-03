@@ -11,7 +11,9 @@ import { type MetricResult } from '../findings.js';
  */
 export declare function measureLint(exec: Exec, root: string, paths: readonly string[]): LintNumbers;
 /**
- * `ratchet`: violations may not grow past the baseline, for repos with old debt.
+ * `ratchet`: violations may not grow past the baseline, for repos with old debt. The error
+ * count is ratcheted on its own as well: fixing a warning while adding an error lowers the
+ * total and would otherwise pass, trading a cosmetic finding for a real one.
  * `zero`: any violation blocks, which is stricter; meant for a repo that is already clean.
  */
 export declare function evaluateLint(mode: 'ratchet' | 'zero', current: LintNumbers, baseline: LintNumbers | null | undefined): MetricResult;

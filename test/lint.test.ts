@@ -56,6 +56,20 @@ describe('evaluateLint', () => {
     expect(evaluateLint('ratchet', { errors: 2, warnings: 4, total: 6 }, base).findings[0]?.level).toBe('blocking');
   });
 
+  it('ratchet: blocks when errors grow even though the total went down', () => {
+    // A warning fixed and another turned into an error: the total drops, the errors grow.
+    const result = evaluateLint('ratchet', { errors: 2, warnings: 2, total: 4 }, base);
+    expect(result.findings.map((f) => f.level)).toEqual(['blocking']);
+    expect(result.findings[0]?.message).toContain('errors increased: 2 > baseline 1');
+  });
+
+  it('ratchet: blocks once when both the total and the errors grow', () => {
+    const result = evaluateLint('ratchet', { errors: 3, warnings: 4, total: 7 }, base);
+    expect(result.findings.map((f) => f.level)).toEqual(['blocking']);
+    expect(result.findings[0]?.message).toContain('7 > baseline 5');
+    expect(result.findings[0]?.message).toContain('errors 3 > baseline 1');
+  });
+
   it('ratchet: only advises without a baseline', () => {
     expect(evaluateLint('ratchet', base, null).findings[0]?.level).toBe('advisory');
   });
