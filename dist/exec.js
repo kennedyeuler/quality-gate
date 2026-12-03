@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { z } from 'zod';
@@ -40,14 +40,9 @@ const packageJsonWithBin = z.object({ bin: binField.optional() });
  * shell. Returns null when the package is not installed there.
  */
 export function resolvePackageBin(root, pkg, binName = pkg) {
-    const require = createRequire(path.join(root, 'package.json'));
-    let manifestPath;
-    try {
-        manifestPath = require.resolve(`${pkg}/package.json`);
-    }
-    catch {
+    const manifestPath = findManifest(root, pkg);
+    if (manifestPath === null)
         return null;
-    }
     const manifest = packageJsonWithBin.parse(JSON.parse(readFileSync(manifestPath, 'utf8')));
     const bin = manifest.bin;
     if (bin === undefined)
@@ -56,6 +51,23 @@ export function resolvePackageBin(root, pkg, binName = pkg) {
     if (relative === undefined)
         return null;
     return path.join(path.dirname(manifestPath), relative);
+}
+/**
+ * The `package.json` of `pkg` as Node would find it from `root`: the first
+ * `node_modules/<pkg>/package.json` up the directory tree, so hoisted installs work.
+ *
+ * It reads the file from disk instead of `require.resolve('<pkg>/package.json')`,
+ * because a package whose `exports` map leaves out `./package.json` (jscpd 4.3 does)
+ * makes that call throw ERR_PACKAGE_PATH_NOT_EXPORTED, which read as "not installed".
+ */
+function findManifest(root, pkg) {
+    const require = createRequire(path.join(root, 'package.json'));
+    for (const dir of require.resolve.paths(pkg) ?? []) {
+        const candidate = path.join(dir, pkg, 'package.json');
+        if (existsSync(candidate))
+            return candidate;
+    }
+    return null;
 }
 /**
  * How to invoke npm: `node <npm-cli.js>` when this process was started by an npm

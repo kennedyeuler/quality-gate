@@ -42,7 +42,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.1.0"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.1.1"
    }
    ```
 

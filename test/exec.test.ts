@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { npmInvocation, realExec, resolvePackageBin } from '../src/exec.js';
 import { runExtraCheck } from '../src/metrics/extra.js';
@@ -23,6 +24,27 @@ describe('resolvePackageBin', () => {
     fakePackage(root, 'two', { two: 'bin/two.js' });
     expect(resolvePackageBin(root, 'one')).toBe(path.join(root, 'node_modules', 'one', 'cli.js'));
     expect(resolvePackageBin(root, 'two')).toBe(path.join(root, 'node_modules', 'two', 'bin', 'two.js'));
+  });
+
+  it('finds the bin of a package whose exports map hides package.json (jscpd 4.3 does this)', () => {
+    const root = tempRepo({ 'package.json': '{}' });
+    const dir = path.join(root, 'node_modules', 'hidden');
+    mkdirSync(path.join(dir, 'dist'), { recursive: true });
+    writeFileSync(path.join(dir, 'dist', 'index.js'), 'module.exports = {};');
+    writeFileSync(
+      path.join(dir, 'package.json'),
+      JSON.stringify({ name: 'hidden', version: '1.0.0', main: 'dist/index.js', exports: { '.': './dist/index.js' }, bin: { hidden: './bin/hidden' } }),
+    );
+    expect(resolvePackageBin(root, 'hidden')).toBe(path.join(dir, 'bin', 'hidden'));
+  });
+
+  it('finds a package installed in a parent node_modules, as hoisting leaves it', () => {
+    const parent = tempRepo({ 'package.json': '{}' });
+    fakePackage(parent, 'hoisted', 'cli.js');
+    const child = path.join(parent, 'packages', 'app');
+    mkdirSync(child, { recursive: true });
+    writeFileSync(path.join(child, 'package.json'), '{}');
+    expect(resolvePackageBin(child, 'hoisted')).toBe(path.join(parent, 'node_modules', 'hoisted', 'cli.js'));
   });
 
   it('returns null for a package that is missing or has no such bin', () => {

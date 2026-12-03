@@ -1,6 +1,6 @@
 {
   "name": "@kennedyeuler/quality-gate",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A shared quality gate (ratchet) for TypeScript repos: coverage, lint, duplication, file size, dependencies and audit, with per-project presets.",
   "type": "module",
   "bin": {
