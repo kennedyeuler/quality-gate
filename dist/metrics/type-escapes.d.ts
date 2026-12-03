@@ -57,6 +57,7 @@ export declare function escapeBaselineEntry(report: EscapeReport): TypeEscapesBa
  *
  * A cast is a backlog that comes down over time. A suppression comment is a decision to
  * stop being checked, so it may not rise above what the baseline froze, and the ratchet
- * is per pattern as well as on the total so one kind cannot be traded for another.
+ * is per pattern as well as on the total so one kind cannot be traded for another. A missing
+ * baseline blocks, since the metric is opt-in and turning it on comes with freezing it.
  */
 export declare function evaluateTypeEscapes(current: EscapeReport, baseline: TypeEscapesBaseline | undefined): MetricResult;

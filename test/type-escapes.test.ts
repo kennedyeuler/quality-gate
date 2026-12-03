@@ -497,8 +497,8 @@ describe("evaluateTypeEscapes", () => {
     expect(r.findings[0]?.message).toMatch(/narrowing/);
   });
 
-  it("warns rather than passing silently when there is no baseline", () => {
-    expect(levels(evaluateTypeEscapes(report({}), undefined))).toEqual(["advisory"]);
+  it("blocks when there is no baseline, since turning the metric on comes with freezing it", () => {
+    expect(levels(evaluateTypeEscapes(report({}), undefined))).toEqual(["blocking"]);
   });
 
   it("freezes the total, the suppressions and the per-pattern counts", () => {

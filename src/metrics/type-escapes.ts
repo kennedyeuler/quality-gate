@@ -1,6 +1,6 @@
 import type { TypeEscapesBaseline } from '../baseline.js';
 import type { Exec } from '../exec.js';
-import { advise, block, pass, type Finding, type MetricResult } from '../findings.js';
+import { block, pass, type Finding, type MetricResult } from '../findings.js';
 import { listSourceFiles, readSource } from '../source-files.js';
 
 const METRIC = 'Type escapes';
@@ -295,7 +295,8 @@ export function escapeBaselineEntry(report: EscapeReport): TypeEscapesBaseline {
  *
  * A cast is a backlog that comes down over time. A suppression comment is a decision to
  * stop being checked, so it may not rise above what the baseline froze, and the ratchet
- * is per pattern as well as on the total so one kind cannot be traded for another.
+ * is per pattern as well as on the total so one kind cannot be traded for another. A missing
+ * baseline blocks, since the metric is opt-in and turning it on comes with freezing it.
  */
 export function evaluateTypeEscapes(current: EscapeReport, baseline: TypeEscapesBaseline | undefined): MetricResult {
   const row = {
@@ -304,7 +305,7 @@ export function evaluateTypeEscapes(current: EscapeReport, baseline: TypeEscapes
     baseline: baseline ? `${baseline.total} (${baseline.suppressions} suppressions)` : 'none',
   };
   if (!baseline) {
-    return { ...row, findings: [advise(METRIC, 'No type-escape baseline yet: run with --update-baseline and commit it.')] };
+    return { ...row, findings: [block(METRIC, 'No type-escape baseline: run with --update-baseline and commit it.')] };
   }
   const findings: Finding[] = [];
   if (current.suppressions > baseline.suppressions) {

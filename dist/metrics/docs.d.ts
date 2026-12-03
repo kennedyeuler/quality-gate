@@ -31,7 +31,8 @@ export declare function measureDocs(exec: Exec, root: string, target: DocsTarget
 /** The part of a measurement the baseline freezes. */
 export declare function docsBaselineEntry(current: DocsMeasurement, maxLines: number): DocsBaseline;
 /**
- * Two ratchets: undocumented exports and oversized doc comments may only shrink. Demanding
- * every comment in one change would get the check deleted, so the backlog shrinks instead.
+ * Two ratchets: undocumented exports and oversized doc comments may only shrink. A missing
+ * baseline blocks: the metric is opt-in, so turning it on comes with freezing it, and reading
+ * "nothing recorded" as zero would switch the check off.
  */
 export declare function evaluateDocs(current: DocsMeasurement, maxLines: number, baseline: DocsBaseline | undefined): MetricResult;

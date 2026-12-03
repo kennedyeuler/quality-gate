@@ -153,13 +153,14 @@ describe("evaluateDocs", () => {
     expect(r.findings[0]?.message).toMatch(/over 8 lines increased: 2 > baseline 1/);
   });
 
-  it("warns, without blocking, when the baseline predates the size check", () => {
+  it("blocks when the baseline predates the size check, rather than reading it as zero", () => {
     const r = evaluateDocs({ undocumented: [], oversized: ["a.ts:9 f (12 lines)"] }, 8, { undocumented: 5 });
-    expect(levels(r)).toEqual(["pass", "advisory"]);
+    expect(levels(r)).toEqual(["blocking"]);
+    expect(r.findings[0]?.message).toMatch(/--update-baseline/);
   });
 
-  it("warns rather than passing silently when there is no baseline", () => {
-    expect(levels(evaluateDocs({ undocumented: [], oversized: null }, 8, undefined))).toEqual(["advisory"]);
+  it("blocks when there is no baseline, since turning the metric on comes with freezing it", () => {
+    expect(levels(evaluateDocs({ undocumented: [], oversized: null }, 8, undefined))).toEqual(["blocking"]);
   });
 
   it("freezes the counts, and the size limit they were counted against", () => {

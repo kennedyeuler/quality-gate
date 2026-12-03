@@ -46,7 +46,8 @@ Why the weights are what they are:
   over time; a `@ts-ignore` is a decision to stop being checked. Per-pattern counts stop one
   kind being traded for another.
 - **The opt-in metrics are off by default**, so upgrading never changes what a repo checks.
-  Each one is turned on in the config, and its baseline frozen.
+  Each one is turned on in the config, and its baseline frozen in the same change: once on,
+  a missing baseline blocks instead of reading as zero.
 - **Dependencies and audit warn on a PR.** A release or an advisory published by somebody
   else must not turn red a PR that touched no dependency. The weekly scheduled run is where
   they block.
@@ -57,7 +58,7 @@ Why the weights are what they are:
 
    ```json
    "devDependencies": {
-     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.0"
+     "@kennedyeuler/quality-gate": "github:kennedyeuler/quality-gate#v0.2.1"
    }
    ```
 

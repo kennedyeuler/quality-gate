@@ -1,4 +1,4 @@
-import { advise, block, pass } from '../findings.js';
+import { block, pass } from '../findings.js';
 import { isProductionFile, listSourceFiles, readSource } from '../source-files.js';
 const METRIC = 'Docs';
 /** Written the long way so this file's own comments do not close early. */
@@ -115,8 +115,9 @@ export function docsBaselineEntry(current, maxLines) {
         : { undocumented: current.undocumented.length, maxLines, oversized: current.oversized.length };
 }
 /**
- * Two ratchets: undocumented exports and oversized doc comments may only shrink. Demanding
- * every comment in one change would get the check deleted, so the backlog shrinks instead.
+ * Two ratchets: undocumented exports and oversized doc comments may only shrink. A missing
+ * baseline blocks: the metric is opt-in, so turning it on comes with freezing it, and reading
+ * "nothing recorded" as zero would switch the check off.
  */
 export function evaluateDocs(current, maxLines, baseline) {
     const sizePart = (n) => (n === undefined ? '' : `, ${n} over ${maxLines} lines`);
@@ -126,7 +127,7 @@ export function evaluateDocs(current, maxLines, baseline) {
         baseline: baseline ? `${baseline.undocumented} undocumented${sizePart(baseline.oversized)}` : 'none',
     };
     if (!baseline) {
-        return { ...row, findings: [advise(METRIC, 'No docs baseline yet: run with --update-baseline and commit it.')] };
+        return { ...row, findings: [block(METRIC, 'No docs baseline: run with --update-baseline and commit it.')] };
     }
     const findings = [];
     if (current.undocumented.length > baseline.undocumented) {
@@ -136,7 +137,7 @@ export function evaluateDocs(current, maxLines, baseline) {
     }
     if (current.oversized !== null) {
         if (baseline.oversized === undefined) {
-            findings.push(advise(METRIC, 'No baseline for doc-comment size yet: run with --update-baseline and commit it.'));
+            findings.push(block(METRIC, 'No baseline for doc-comment size: run with --update-baseline and commit it.'));
         }
         else if (current.oversized.length > baseline.oversized) {
             findings.push(block(METRIC, `Doc comments over ${maxLines} lines increased: ${current.oversized.length} > baseline ${baseline.oversized}`));
